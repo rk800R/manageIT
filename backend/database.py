@@ -2,23 +2,24 @@
 from typing import Generator
 import mysql.connector
 from mysql.connector import Error as MySQLError
-import os
 import logging
+from config import settings
 
 logger = logging.getLogger(__name__)
 
-DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "localhost"),
-    "user": os.getenv("DB_USER", "root"),
-    "password": os.getenv("DB_PASSWORD", ""),
-    "database": os.getenv("DB_NAME", "academic_assistant")
-}
 
 def get_db() -> Generator:
-    """Get database connection with proper error handling."""
+    """Get database connection with proper error handling.
+    
+    Yields:
+        mysql.connector.connection: Database connection object
+        
+    Raises:
+        MySQLError: If database connection fails
+    """
     db = None
     try:
-        db = mysql.connector.connect(**DB_CONFIG)
+        db = mysql.connector.connect(**settings.db_config)
         yield db
     except MySQLError as e:
         logger.error(f"Database connection failed: {str(e)}")
@@ -27,11 +28,20 @@ def get_db() -> Generator:
         if db and db.is_connected():
             db.close()
 
+
 def execute_query(query: str, params: tuple = None):
-    """Execute a database query safely."""
+    """Execute a database query safely.
+    
+    Args:
+        query: SQL query to execute
+        params: Query parameters
+        
+    Raises:
+        MySQLError: If query execution fails
+    """
     db = None
     try:
-        db = mysql.connector.connect(**DB_CONFIG)
+        db = mysql.connector.connect(**settings.db_config)
         cursor = db.cursor(dictionary=True)
         if params:
             cursor.execute(query, params)
