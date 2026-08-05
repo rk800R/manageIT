@@ -6,9 +6,11 @@ import {
   Button,
   CircularProgress,
   Alert,
-  Stack
+  Stack,
+  Grid,
+  Fab
 } from '@mui/material';
-import { Refresh as RefreshIcon } from '@mui/icons-material';
+import { Refresh as RefreshIcon, Add as AddIcon } from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments } from '../context/AssignmentContext';
@@ -65,6 +67,32 @@ function AssignmentList() {
     }
   };
 
+  const pendingAssignments = assignments.filter(a => a.status === 'pending');
+  const submittedAssignments = assignments.filter(a => a.status === 'submitted');
+  const gradedAssignments = assignments.filter(a => a.status === 'graded' || a.status === 'returned');
+
+  const AssignmentSection = ({ title, items, icon }) => (
+    <Box sx={{ mb: 4 }}>
+      <Typography variant="h6" fontWeight={600} sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+        {icon}
+        {title} ({items.length})
+      </Typography>
+      {items.length === 0 ? (
+        <Alert severity="info" sx={{ borderRadius: 2 }}>
+          No {title.toLowerCase()} found
+        </Alert>
+      ) : (
+        <Grid container spacing={2}>
+          {items.map((assignment) => (
+            <Grid item xs={12} md={6} key={assignment.id}>
+              <AssignmentCard assignment={assignment} />
+            </Grid>
+          ))}
+        </Grid>
+      )}
+    </Box>
+  );
+
   if (!token) {
     return (
       <Container maxWidth="md" sx={{ py: 4, textAlign: 'center' }}>
@@ -81,17 +109,15 @@ function AssignmentList() {
     );
   }
 
-  const pendingCount = assignments.filter(a => a.status === 'pending').length;
-
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ py: 2 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <Box>
-          <Typography variant="h4" component="h2" gutterBottom>
+          <Typography variant="h4" component="h2" fontWeight={700} gutterBottom>
             Assignments
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {pendingCount} pending assignment{pendingCount !== 1 ? 's' : ''}
+            Manage and track all your coursework
           </Typography>
         </Box>
         <Stack direction="row" spacing={2}>
@@ -99,31 +125,46 @@ function AssignmentList() {
             startIcon={<RefreshIcon />}
             onClick={syncFromGoogle}
             disabled={syncing || loading}
+            variant="contained"
+            color="primary"
           >
-            {syncing ? 'Syncing...' : 'Sync with Google'}
+            {syncing ? 'Syncing...' : 'Sync'}
           </Button>
         </Stack>
       </Stack>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
           {error}
         </Alert>
       )}
 
-      {assignments.length === 0 ? (
-        <Alert severity="info">
-          No assignments found. Try syncing with Google Classroom or add assignments manually.
-        </Alert>
-      ) : (
-        <Box sx={{ mt: 3 }}>
-          {assignments
-            .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
-            .map((assignment) => (
-              <AssignmentCard key={assignment.id} assignment={assignment} />
-            ))}
-        </Box>
-      )}
+      <AssignmentSection 
+        title="Pending" 
+        items={pendingAssignments.sort((a, b) => new Date(a.due_date) - new Date(b.due_date))}
+        icon={<Alert color="warning" style={{ fontSize: 20 }} />}
+      />
+      
+      <AssignmentSection 
+        title="Submitted" 
+        items={submittedAssignments}
+        icon={<Alert color="info" style={{ fontSize: 20 }} />}
+      />
+      
+      <AssignmentSection 
+        title="Graded" 
+        items={gradedAssignments}
+        icon={<Alert color="success" style={{ fontSize: 20 }} />}
+      />
+
+      <Fab 
+        color="primary" 
+        sx={{ position: 'fixed', bottom: 24, right: 24 }}
+        component={Link}
+        to="/assignments/new"
+      >
+        <AddIcon />
+      </Fab>
     </Container>
   );
 }
