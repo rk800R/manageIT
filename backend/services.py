@@ -7,14 +7,19 @@ from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-SCOPES = [
-    'https://www.googleapis.com/auth/classroom.courses.readonly',
-    'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
-    'https://www.googleapis.com/auth/calendar'
-]
 
 def refresh_credentials(creds: Credentials) -> Credentials:
-    """Refresh Google credentials if expired."""
+    """Refresh Google credentials if expired.
+    
+    Args:
+        creds: Google OAuth2 credentials
+        
+    Returns:
+        Refreshed credentials
+        
+    Raises:
+        Exception: If credential refresh fails
+    """
     try:
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
@@ -23,8 +28,19 @@ def refresh_credentials(creds: Credentials) -> Credentials:
         logger.error(f"Credential refresh failed: {str(e)}")
         raise
 
+
 def get_classroom_assignments(creds: Credentials) -> List[Dict[str, Any]]:
-    """Fetch assignments from Google Classroom."""
+    """Fetch assignments from Google Classroom.
+    
+    Args:
+        creds: Google OAuth2 credentials
+        
+    Returns:
+        List of assignment dictionaries
+        
+    Raises:
+        Exception: If fetching assignments fails
+    """
     try:
         creds = refresh_credentials(creds)
         service = build('classroom', 'v1', credentials=creds)
@@ -52,8 +68,20 @@ def get_classroom_assignments(creds: Credentials) -> List[Dict[str, Any]]:
         logger.error(f"Error fetching classroom assignments: {str(e)}")
         raise
 
+
 def get_calendar_events(creds: Credentials, max_results: int = 10) -> List[Dict[str, Any]]:
-    """Fetch upcoming calendar events."""
+    """Fetch upcoming calendar events.
+    
+    Args:
+        creds: Google OAuth2 credentials
+        max_results: Maximum number of events to retrieve
+        
+    Returns:
+        List of calendar event dictionaries
+        
+    Raises:
+        Exception: If fetching events fails
+    """
     try:
         creds = refresh_credentials(creds)
         service = build('calendar', 'v3', credentials=creds)
